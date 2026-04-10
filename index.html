@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Desk Commander</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --acc: #38bdf8; --text: #f1f5f9; --chart: #818cf8;}
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 15px; max-width: 600px; margin: auto;}
+        .card { background: var(--card); padding: 15px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        h2, h3 { color: var(--acc); margin-top: 0; border-bottom: 1px solid #334155; padding-bottom: 10px;}
+        input[type="text"], input[type="number"], input[type="time"], input[type="date"], select, button { box-sizing: border-box; width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #334155; background: #334155; color: white; font-size: 14px;}
+        button { background: var(--acc); color: var(--bg); font-weight: bold; border: none; cursor: pointer; transition: 0.2s;}
+        button:hover { opacity: 0.8; }
+        .row { display: flex; gap: 10px; }
+        .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .day { padding: 10px 0; background: #475569; border-radius: 5px; text-align: center; cursor: pointer; font-size: 13px; user-select: none; }
+        .day.active { background: var(--acc); color: var(--bg); font-weight: bold; }
+        .task-row { background: var(--bg); padding: 10px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;}
+        .del-btn { width: auto; padding: 8px 15px; background: #ef4444; color: white; margin:0;}
+        .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+        .tab { flex: 1; padding: 10px; text-align: center; background: var(--card); cursor: pointer; border-radius: 8px; font-weight:bold;}
+        .tab.active { background: var(--acc); color: var(--bg); }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;}
+        .stat-box { background: var(--bg); padding: 15px; border-radius: 8px; text-align: center;}
+        .stat-box h1 { margin: 5px 0 0 0; color: var(--acc); font-size: 24px; }
+        .rank-banner { background: linear-gradient(45deg, #38bdf8, #818cf8); padding: 10px; border-radius: 8px; text-align: center; font-weight: bold; color: #0f172a; margin-bottom: 15px; font-size: 18px;}
+        
+        .chart-container { display: flex; align-items: flex-end; justify-content: space-between; height: 120px; border-bottom: 1px solid #334155; padding-bottom: 5px;}
+        .bar-wrapper { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; flex: 1; cursor: pointer; position: relative;}
+        .bar { width: 80%; background: linear-gradient(to top, #38bdf8, #818cf8); border-radius: 4px 4px 0 0; transition: height 0.5s; min-height: 2px;}
+        .bar-wrapper:hover .bar { filter: brightness(1.2); }
+        .bar-label { font-size: 10px; color: #94a3b8; margin-top: 4px; }
+        .bar-wrapper::after { content: attr(data-val); position: absolute; top: -20px; font-size: 10px; background: #0f172a; padding: 3px 6px; border-radius: 4px; opacity: 0; pointer-events: none; transition: 0.2s; white-space: nowrap; z-index: 10; border: 1px solid #334155;}
+        .bar-wrapper:hover::after { opacity: 1; top: -25px; }
+
+        .settings-group { background: #0f172a; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #334155;}
+        .settings-group h3 { border: none; font-size: 16px; margin-bottom: 5px; color: #f1f5f9;}
+        .settings-group p { font-size: 12px; color: #94a3b8; margin-top: 0; margin-bottom: 10px;}
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; padding: 0; margin: 15px 0;}
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #38bdf8; cursor: pointer; margin-top: -6px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: #475569; border-radius: 4px; }
+    </style>
+</head>
+<body onload="init()">
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('stats')">Analytics</div>
+        <div class="tab" onclick="switchTab('tasks')">Tasks</div>
+        <div class="tab" onclick="switchTab('settings')">Settings</div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="tab-stats">
+        <div class="card">
+            <div class="rank-banner" id="rpgRank">Loading Rank...</div>
+            <div class="stat-grid">
+                <div class="stat-box"><small>Today's Focus</small><h1 id="focusToday">0m</h1></div>
+                <div class="stat-box"><small>Total Focus</small><h1 id="focusLife">0h</h1></div>
+            </div>
+            <p style="font-size: 12px; color: #94a3b8; margin-bottom:5px;">Daily Trends (Past 7 Days)</p>
+            <div class="chart-container" id="dailyChart"></div>
+            <p style="font-size: 12px; color: #94a3b8; margin-bottom:5px; margin-top:20px;">Monthly Trends (Past 12 Months)</p>
+            <div class="chart-container" id="monthlyChart"></div>
+        </div>
+    </div>
+
+    <!-- TASKS TAB -->
+    <div id="tab-tasks" style="display:none;">
+        <div class="card">
+            <h2>Add Schedule</h2>
+            <input type="text" id="name" maxlength="42" placeholder="Task Name (Max 42 chars)">
+            <div class="row">
+                <input type="time" id="start"><input type="time" id="end">
+            </div>
+            <div class="row">
+                <div><small>From</small><input type="date" id="sd"></div>
+                <div><small>Until</small><input type="date" id="ed" value="2099-12-31"></div>
+            </div>
+            <div class="days" id="dayPicker">
+                <div class="day" onclick="tgl(0)">M</div><div class="day" onclick="tgl(1)">T</div>
+                <div class="day" onclick="tgl(2)">W</div><div class="day" onclick="tgl(3)">T</div>
+                <div class="day" onclick="tgl(4)">F</div><div class="day" onclick="tgl(5)">S</div>
+                <div class="day" onclick="tgl(6)">S</div>
+            </div>
+            <button onclick="saveTask()">Add Task</button>
+        </div>
+        <div class="card">
+            <h3>Agenda</h3>
+            <div id="taskList">Loading...</div>
+        </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="tab-settings" style="display:none;">
+        <div class="card">
+            <h2>Device Configuration</h2>
+
+            <div class="settings-group">
+                <h3>Hardware Controls</h3>
+                <label><small>Buzzer Volume (<span id="volVal">50</span>%)</small></label>
+                <input type="range" id="volume" min="0" max="100" value="50" oninput="document.getElementById('volVal').innerText = this.value">
+                
+                <label><small>OLED Brightness (<span id="briVal">100</span>%)</small></label>
+                <input type="range" id="brightness" min="10" max="100" value="100" oninput="document.getElementById('briVal').innerText = this.value">
+                <p>Note: Brightness automatically drops to 10% between 10PM and 7AM to protect your eyes.</p>
+            </div>
+
+            <div class="settings-group">
+                <h3>Pomodoro & Health</h3>
+                <div class="row">
+                    <div><small>Work (min)</small><input type="number" id="p_work"></div>
+                    <div><small>Break (min)</small><input type="number" id="p_break"></div>
+                </div>
+                <label><small>Health Reminder Flash (Mins, 0 to Disable)</small></label>
+                <input type="number" id="remind_m">
+            </div>
+            
+            <div class="settings-group">
+                <h3>Display Setup</h3>
+                <div class="row">
+                    <div><small>Clock Format</small>
+                        <select id="timeFmt"><option value="false">24H</option><option value="true">12H</option></select>
+                    </div>
+                    <div><small>Screensaver</small>
+                        <input type="number" id="ss_timeout">
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-group">
+                <h3>ESP32 Hotspot</h3>
+                <input type="text" id="ap_ssid" placeholder="Network Name">
+                <input type="text" id="ap_pass" placeholder="Password (Min 8 Chars)">
+            </div>
+
+            <button onclick="saveSettings()">Save & Apply Changes</button>
+        </div>
+    </div>
+
+    <script>
+        let days =[]; const daysMap =["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+        let serverTasks =[];
+
+        function switchTab(t) {
+            ['stats','tasks','settings'].forEach(id => { document.getElementById('tab-'+id).style.display = (id===t) ? 'block' : 'none'; });
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function tgl(d) { event.target.classList.toggle('active'); if(days.includes(d)) days = days.filter(x => x!==d); else days.push(d); }
+
+        function drawChart(containerId, dataDict, count, type) {
+            const container = document.getElementById(containerId); container.innerHTML = '';
+            const chartData =[]; const d = new Date();
+
+            for(let i=count-1; i>=0; i--) {
+                let nd = new Date(); let key, label;
+                if(type === 'monthly') {
+                    nd.setMonth(d.getMonth() - i);
+                    key = `${nd.getFullYear()}-${(nd.getMonth()+1).toString().padStart(2, '0')}`;
+                    label = nd.toLocaleString('default', { month: 'short' });
+                } else {
+                    nd.setDate(d.getDate() - i);
+                    key = `${nd.getFullYear()}-${(nd.getMonth()+1).toString().padStart(2, '0')}-${nd.getDate().toString().padStart(2, '0')}`;
+                    label = nd.getDate();
+                }
+                chartData.push({ key, label });
+            }
+
+            let maxVal = 1; chartData.forEach(item => { item.val = dataDict[item.key] || 0; if(item.val > maxVal) maxVal = item.val; });
+
+            container.innerHTML = chartData.map(item => {
+                let h = (item.val / maxVal) * 100; let hrs = (item.val/60).toFixed(1);
+                return `<div class="bar-wrapper" data-val="${hrs}h (${item.val}m)"><div class="bar" style="height: ${Math.max(2, h)}%;"></div><span class="bar-label">${item.label}</span></div>`;
+            }).join('');
+        }
+
+        async function init() {
+            const now = new Date();
+            const offsetDate = new Date(now.getTime() - (now.getTimezoneOffset() * 60000));
+            document.getElementById('sd').value = offsetDate.toISOString().split('T')[0];
+            const timeData = { y: now.getFullYear(), mo: now.getMonth()+1, d: now.getDate(), h: now.getHours(), m: now.getMinutes(), s: now.getSeconds(), w: (now.getDay()+6)%7 };
+            try { await fetch('/api/sync', { method: 'POST', body: JSON.stringify(timeData) }); } catch(e){}
+            refresh();
+        }
+
+        async function refresh() {
+            const r = await fetch('/api/data'); const data = await r.json();
+            serverTasks = data.tasks ||[];
+            document.getElementById('focusToday').innerText = data.focus_today + "m";
+            document.getElementById('focusLife').innerText = (data.focus_lifetime/60).toFixed(1) + "h";
+            document.getElementById('rpgRank').innerText = data.rank;
+            
+            document.getElementById('p_work').value = data.pomo_work_m;
+            document.getElementById('p_break').value = data.pomo_break_m;
+            document.getElementById('remind_m').value = data.remind_m;
+            document.getElementById('timeFmt').value = data.fmt_12h ? "true" : "false";
+            document.getElementById('ss_timeout').value = data.ss_timeout_s;
+            document.getElementById('ap_ssid').value = data.ap_ssid;
+            document.getElementById('ap_pass').value = data.ap_pass;
+            
+            document.getElementById('volume').value = data.volume;
+            document.getElementById('volVal').innerText = data.volume;
+            document.getElementById('brightness').value = data.brightness;
+            document.getElementById('briVal').innerText = data.brightness;
+            
+            drawChart('dailyChart', data.stats_d, 7, 'daily');
+            drawChart('monthlyChart', data.stats_m, 12, 'monthly');
+
+            if(serverTasks.length === 0) { document.getElementById('taskList').innerHTML = "<p style='color:#94a3b8;'>No tasks scheduled.</p>"; return; }
+            document.getElementById('taskList').innerHTML = serverTasks.map((t, i) => {
+                const ds = t.d.map(idx => daysMap[idx]).join(", ");
+                return `<div class="task-row"><div><b>${t.n}</b><br><small style="color:#94a3b8">${t.s} - ${t.e} | ${ds}</small></div><button class="del-btn" onclick="delTask(${i})">Del</button></div>`
+            }).join('');
+        }
+
+        async function saveTask() {
+            const n = document.getElementById('name').value; const s = document.getElementById('start').value;
+            const e = document.getElementById('end').value; const sd = document.getElementById('sd').value; const ed = document.getElementById('ed').value;
+            if(!n || !s || !e || days.length === 0) { alert("Fill name, times, and select at least 1 day!"); return; }
+            serverTasks.push({ n, s, e, d: days, sd, ed });
+            await fetch('/api/save', { method: 'POST', body: JSON.stringify({tasks: serverTasks}) });
+            document.getElementById('name').value = ""; days =[]; document.querySelectorAll('.day').forEach(el => el.classList.remove('active'));
+            refresh();
+        }
+
+        async function delTask(i) {
+            if(confirm("Delete this task?")) { serverTasks.splice(i, 1); await fetch('/api/save', { method: 'POST', body: JSON.stringify({tasks: serverTasks}) }); refresh(); }
+        }
+
+        async function saveSettings() {
+            const ssid = document.getElementById('ap_ssid').value.trim(); const pass = document.getElementById('ap_pass').value.trim();
+            if (ssid === "" || (pass !== "" && pass.length < 8)) { alert("Network Name cannot be empty and Password must be at least 8 chars!"); return; }
+            const payload = {
+                fmt_12h: document.getElementById('timeFmt').value === "true", ss_timeout_s: parseInt(document.getElementById('ss_timeout').value) || 300,
+                pomo_work_m: parseInt(document.getElementById('p_work').value) || 25, pomo_break_m: parseInt(document.getElementById('p_break').value) || 5,
+                remind_m: parseInt(document.getElementById('remind_m').value) || 0, ap_ssid: ssid, ap_pass: pass,
+                volume: parseInt(document.getElementById('volume').value), brightness: parseInt(document.getElementById('brightness').value)
+            };
+            const btn = document.querySelector('button[onclick="saveSettings()"]'); btn.innerText = "Saving...";
+            await fetch('/api/save', { method: 'POST', body: JSON.stringify(payload) });
+            btn.innerText = "Save & Apply Changes"; refresh(); alert("Settings successfully saved!");
+        }
+    </script>
+</body>
+</html>
