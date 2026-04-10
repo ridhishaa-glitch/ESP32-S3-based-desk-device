@@ -2,7 +2,7 @@
 
 A desk device designed to make the life of students easier using a 0.91-inch OLED display, an ESP32-S3, and an RTC module.
 
-<img src="https://github.com/user-attachments/assets/52e48073-4e95-4995-9f5c-d8ea0fa03fa6" width="600" alt="Physical Device Image" />
+<img src="6233449920211913868.jpg" width="600" alt="Physical Device Image" />
 
 ## Components Required
 * **ESP32-S3 (N16R8)**
@@ -13,7 +13,7 @@ A desk device designed to make the life of students easier using a 0.91-inch OLE
 * ...and some brain 😅
 
 ## Wiring Diagram
-![Wiring Diagram](https://github.com/user-attachments/assets/9a355ba8-c89e-45e4-aa95-e4794ff7e2c1)
+![Wiring Diagram](circuit_image (2).png)
 
 | Component | Pin 1 | ESP32-S3 Pin | Pin 2 | ESP32-S3 Pin |
 | :--- | :--- | :--- | :--- | :--- |
@@ -42,8 +42,8 @@ This project is entirely coded in **Python**, so **CircuitPython** must be insta
 ## Web Panel Screenshots
 | | |
 |:---:|:---:|
-| ![Panel 1](https://github.com/user-attachments/assets/e2560390-6ff2-4f4f-8654-bc3b01b2666d) | ![Panel 2](https://github.com/user-attachments/assets/faa7aa39-d0ea-4f3a-a513-320a8f032e43) |
-| ![Panel 3](https://github.com/user-attachments/assets/26cf6117-f67d-4aae-8d2d-8968c66eef69) | ![Panel 4](https://github.com/user-attachments/assets/e869e49d-0a77-4bb6-8a29-d4231f2a0336) |
+| ![Panel 1](Screenshot (5).png) | ![Panel 2](Screenshot (6).png) |
+| ![Panel 3](Screenshot (7).png) | ![Panel 4](Screenshot (8).png) |
 
 ## How to Flash the Code
 1. Open [code.circuitpython.org](https://code.circuitpython.org/) in your browser. 
@@ -55,4 +55,4 @@ This project is entirely coded in **Python**, so **CircuitPython** must be insta
 ---
 *Like the repository and reach out if you have any queries!*
 
-**Author:** [piyush499](https://github.com/piyush499)
+**Author:** [ridhishaa-glitch](https://github.com/ridhishaa-glitch)
